@@ -11,8 +11,10 @@ import java.util.*;
 
 public class FindSimilarities {
 
+    private Map<String, double[]> myVectors;
+
     public FindSimilarities(){
-        // initialize appropriate instance variables
+        myVectors = new HashMap<>();
     }
 
     /**
@@ -23,7 +25,18 @@ public class FindSimilarities {
      * by closeness (closest first in returned list)
      */
     public List<WordDouble> getSimilar(String key, int n) {
-        return Collections.emptyList();
+        if (! myVectors.containsKey(key)) {
+            return new ArrayList<>();
+        }
+        double[] target = myVectors.get(key);
+        List<WordDouble> all = new ArrayList<>();
+        for (String word : myVectors.keySet()) {
+            if (word.equals(key)) continue;
+            double sim = VectorUtils.cosineSimilarity(target, myVectors.get(word));
+            all.add(new WordDouble(word, sim));
+        }
+        all.sort((a, b) -> Double.compare(b.measure, a.measure));
+        return new ArrayList<>(all.subList(0, Math.min(n, all.size())));
     }
     
     /**
@@ -39,7 +52,19 @@ public class FindSimilarities {
      * @throws IOException if file cannot be read
      */
     public void read(String fileName) throws IOException {
-        // write code 
+        myVectors.clear();
+        Scanner scan = new Scanner(new File(fileName));
+        while (scan.hasNextLine()) {
+            String line = scan.nextLine().trim();
+            if (line.isEmpty()) continue;
+            String[] parts = line.split(",");
+            double[] vec = new double[parts.length - 1];
+            for (int k = 1; k < parts.length; k++) {
+                vec[k - 1] = Double.parseDouble(parts[k].trim());
+            }
+            myVectors.put(parts[0].trim(), vec);
+        }
+        scan.close();
     }
 
     public static void main(String[] args) throws IOException {
